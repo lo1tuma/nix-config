@@ -1,6 +1,20 @@
 { pkgs }:
 
-pkgs.buildGoModule rec {
+let
+  go =
+    if pkgs.lib.versionAtLeast pkgs.buildPackages.go.version "1.26.7" then
+      pkgs.buildPackages.go
+    else
+      pkgs.buildPackages.go_1_26.overrideAttrs (_: {
+        version = "1.26.10";
+        src = pkgs.fetchurl {
+          url = "https://go.dev/dl/go1.26.10.src.tar.gz";
+          hash = "sha256-/WPog7ovK/ypPBZGsx6+9j4rHk0rMXyXidl2po2B828=";
+        };
+      });
+  buildGoModule = pkgs.buildGoModule.override { inherit go; };
+in
+buildGoModule rec {
   pname = "tmux-remux";
   version = "0.9.0";
 
