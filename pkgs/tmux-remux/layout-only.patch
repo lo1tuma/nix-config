@@ -1,0 +1,143 @@
+--- a/internal/config/config.go
++++ b/internal/config/config.go
+@@ -32,6 +32,7 @@
+ 	SnapshotHistoryLimit int
+ 	CloseEventLimit      int
+ 	CaptureScrollback    bool
++	LayoutOnly           bool
+ 
+ 	// Restore behavior
+ 	RestoreMode            RestoreMode
+--- a/cmd/tmux-remux/main.go
++++ b/cmd/tmux-remux/main.go
+@@ -259,7 +259,7 @@
+ 		}
+ 		f.Bridged = bridgedSessions(rows)
+ 
+-		opts := resolveBuildOptions(ctx, t, cfg.CommandAllowList)
++		opts := resolveBuildOptions(ctx, t, cfg)
+ 		plan, stats := restore.BuildPlan(m, f, running, opts)
+ 		failed, err := restore.Apply(ctx, t, plan)
+ 		if err != nil {
+@@ -320,5 +320,5 @@
+ 		}
+-		opts := resolveBuildOptions(ctx, t, cfg.CommandAllowList)
++		opts := resolveBuildOptions(ctx, t, cfg)
+ 		plan, m := buildRestorePlan(ctx, t, target.Item, target.Prior, opts)
+ 		failed, err := restore.Apply(ctx, t, plan)
+ 		if err != nil {
+@@ -687,7 +687,7 @@
+ 			return nil // cancelled
+ 		}
+ 
+-		buildOpts := resolveBuildOptions(ctx, t, cfg.CommandAllowList)
++		buildOpts := resolveBuildOptions(ctx, t, cfg)
+ 
+ 		// Close mode restores one lost entity (the same split-or-recreate
+ 		// path as undo); snapshot mode replays a whole snapshot.
+@@ -1063,6 +1063,15 @@
+ func loadConfig() config.Config {
+ 	cfg := config.Default()
+ 	opts := tmux.GlobalOptions("tmux")
++	cfg.LayoutOnly = opts["@remux_layout_only"] == "on"
++	if cfg.LayoutOnly {
++		cfg.MinSaveInterval = 0
++		cfg.CaptureScrollback = false
++		cfg.RestoreSkipIdleShells = false
++		cfg.RestoreSkipIdleWindows = false
++		cfg.RestoreMaxSessionAge = 0
++		cfg.RestoreMaxSnapshotAge = 0
++	}
+ 	cfg.DecorationColumns = config.ParseDecorationColumns(opts["@remux_columns"])
+ 	cfg.IgnoreWindows = config.ParseIgnoreWindows(opts["@remux_ignore_windows"])
+ 	if v := opts["@remux_decoration_options"]; v != "" {
+@@ -1090,7 +1098,7 @@
+ // Errors are silently swallowed in favor of reasonable defaults: an
+ // empty Self disables scrollback rendering in emitted startup commands,
+ // and /bin/sh is the ultimate shell fallback. Resolved once per restore.
+-func resolveBuildOptions(ctx context.Context, t restore.Runner, allowList []string) restore.BuildOptions {
++func resolveBuildOptions(ctx context.Context, t restore.Runner, cfg config.Config) restore.BuildOptions {
+ 	self, err := os.Executable()
+ 	if err != nil {
+ 		self = ""
+@@ -1100,6 +1108,7 @@
+ 		Self:         self,
+ 		DefaultShell: shell,
+ 		IsBash:       isBash,
+-		AllowList:    allowList,
+-	}
+-}
++		AllowList:    cfg.CommandAllowList,
++		LayoutOnly:   cfg.LayoutOnly,
++	}
++}
+--- a/internal/restore/plan.go
++++ b/internal/restore/plan.go
+@@ -90,6 +90,7 @@
+ // BuildOptions carries the values needed to compose StartupCommands. Resolved
+ // once per restore by the caller.
+ type BuildOptions struct {
++	LayoutOnly bool
+ 	// Self is the absolute path of the running tmux-remux binary
+ 	// (os.Executable() in production). Used only when a pane has stored
+ 	// scrollback; ignored otherwise.
+@@ -123,6 +124,9 @@
+ // command when it's on the allow-list (otherwise fall through to the default
+ // shell).
+ func paneStartup(p snapshot.Pane, opts BuildOptions) string {
++	if opts.LayoutOnly {
++		return ""
++	}
+ 	so := StartupOpts{
+ 		Self:          opts.Self,
+ 		DefaultShell:  opts.DefaultShell,
+--- /dev/null
++++ b/internal/restore/layout_only_test.go
+@@ -0,0 +1,47 @@
++package restore_test
++
++import (
++	"testing"
++
++	"github.com/noamsto/tmux-remux/internal/filter"
++	"github.com/noamsto/tmux-remux/internal/restore"
++	"github.com/noamsto/tmux-remux/internal/snapshot"
++)
++
++func TestLayoutOnlyRestoresEveryPaneAsAFreshShell(t *testing.T) {
++	manifest := snapshot.Manifest{
++		Sessions: []snapshot.Session{{
++			Name: "workspace",
++			Windows: []snapshot.Window{{
++				Index: 0, Name: "work", Layout: "layout",
++				Panes: []snapshot.Pane{
++					{Index: 0, Cwd: "/project", Command: "zsh"},
++					{Index: 1, Cwd: "/project", Command: "tail", ChildCount: 1},
++					{Index: 2, Cwd: "/project", Command: "codex", Relaunch: "codex resume session", ChildCount: 1, ScrollbackSHA: "history"},
++				},
++			}},
++		}},
++	}
++	options := restore.BuildOptions{
++		LayoutOnly: true, Self: "/bin/tmux-remux", DefaultShell: "/bin/zsh", AllowList: []string{"tail"},
++	}
++	plan, _ := restore.BuildPlan(manifest, filter.Filter{}, nil, options)
++	panes := 0
++	for _, action := range plan {
++		switch action := action.(type) {
++		case restore.CreateWindow:
++			panes++
++			if action.StartupCommand != "" || action.Cwd != "/project" {
++				t.Fatalf("unexpected window startup: %+v", action)
++			}
++		case restore.SplitPane:
++			panes++
++			if action.StartupCommand != "" || action.Cwd != "/project" {
++				t.Fatalf("unexpected pane startup: %+v", action)
++			}
++		}
++	}
++	if panes != 3 {
++		t.Fatalf("restored %d panes, want 3", panes)
++	}
++}

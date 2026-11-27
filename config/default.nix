@@ -78,37 +78,26 @@ let
     /bin/mkdir -p "$(/usr/bin/dirname "$marker")"
     echo "${pkgs.alacritty}" > "$marker"
   '';
+  tmuxRemux = import ../pkgs/tmux-remux { inherit pkgs; };
+  tmuxRemuxConfig = pkgs.runCommand "tmux-remux.conf" { } ''
+    ${tmuxRemux}/bin/tmux-remux triggers \
+      --tmux-version=${pkgs.tmux.version} \
+      --bin=${tmuxRemux}/bin/tmux-remux \
+      --auto-restore=off > "$out"
+    ${pkgs.gnused}/bin/sed -i '/^set-hook -g -B /d' "$out"
+  '';
   tmuxLauncher = pkgs.writeShellScriptBin "tm" ''
-    set -u
+    set -eu
 
-    resurrect_last="$HOME/.tmux/resurrect/last"
-
-    saved_session() {
-      [ -e "$resurrect_last" ] || return 1
-      awk '$1 == "state" && $2 != "" { print $2; exit }' "$resurrect_last"
-    }
-
-    attach_session() {
-      target="$(saved_session)"
-      if [ -n "''${target:-}" ] && tmux has-session -t "$target" >/dev/null 2>&1; then
-        exec tmux attach -t "$target"
+    if ! tmux has-session >/dev/null 2>&1; then
+      tmux start-server \; set-option -s exit-empty off
+      ${tmuxRemux}/bin/tmux-remux restore --auto
+      if ! tmux has-session >/dev/null 2>&1; then
+        tmux new-session -d
       fi
-      exec tmux attach
-    }
-
-    if tmux has-session >/dev/null 2>&1; then
-      attach_session
+      tmux set-option -s exit-empty on
     fi
-    tmux start-server
-    i=0
-    while [ "$i" -lt 40 ]; do
-      if tmux has-session >/dev/null 2>&1; then
-        attach_session
-      fi
-      /bin/sleep 0.25
-      i=$((i + 1))
-    done
-    exec tmux new-session
+    exec tmux attach
   '';
   tmuxAttachLatest = pkgs.writeShellScriptBin "tmux-attach-latest" ''
     exec ${tmuxLauncher}/bin/tm "$@"
@@ -297,6 +286,7 @@ in
       packages = localSettings.packages;
     }
     ++ [
+      tmuxRemux
       tmuxLauncher
       tmuxAttachLatest
     ];
@@ -345,9 +335,16 @@ in
 
       alias tmux-attach-latest=tm
 
+      save_tmux_directory() {
+        if [ -n "''${TMUX:-}" ]; then
+          tmux run-shell -b '${tmuxRemux}/bin/tmux-remux save --reason=directory-change'
+        fi
+      }
+      chpwd_functions+=(save_tmux_directory)
+
       tmux_attach_latest_hint() {
         precmd_functions=(''${precmd_functions:#tmux_attach_latest_hint})
-        if [ -z "''${TMUX:-}" ] && [ -e "$HOME/.tmux/resurrect/last" ]; then
+        if [ -z "''${TMUX:-}" ] && [ -e "''${XDG_DATA_HOME:-$HOME/.local/share}/tmux-remux/state.db" ]; then
           print -r -- "tmux: run tmux-attach-latest"
         fi
       }
@@ -372,10 +369,7 @@ in
       set -g @catppuccin_date_time_text "%Y-%m-%d %H:%M"
       set -g @catppuccin_session_text "#{?client_prefix,#S: prefix,#S: normal}"
 
-      set -g @continuum-restore 'on'
-      set -g @continuum-save-interval '5'
-      set -g @resurrect-capture-pane-contents 'on'
-      set -g @resurrect-strategy-nvim 'session'
+      set -g @remux_layout_only 'on'
 
       set -sg escape-time 0
       set-option -g default-shell "${systemZsh}"
@@ -392,8 +386,19 @@ in
       set -g status-left ""
       set -g status-right "#{E:@catppuccin_status_application}#{E:@catppuccin_status_session}"
 
-      run-shell ${pkgs.tmuxPlugins.resurrect.rtp}
-      run-shell ${pkgs.tmuxPlugins.continuum.rtp}
+      source-file ${tmuxRemuxConfig}
+      bind-key C-r display-popup -E -w 90% -h 85% '${tmuxRemux}/bin/tmux-remux pick --kind=snapshot'
+
+      ${lib.concatMapStringsSep "\n" (hook: ''
+        set-hook -g ${hook}[100] 'run-shell -b "${tmuxRemux}/bin/tmux-remux save --reason=${hook}"'
+      '') [
+        "session-renamed"
+        "session-window-changed"
+        "window-renamed"
+        "window-layout-changed"
+        "window-pane-changed"
+        "client-focus-out"
+      ]}
 
       # dev-split: (ctrl-b + ctrl-d) two splits with vim open in big pane
       bind-key C-d split-window -c "#{pane_current_path}" -v -l 13 \; \

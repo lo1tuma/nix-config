@@ -48,10 +48,12 @@ This repository contains my darwin-specific nix configuration and dotfiles.
 alongside the `flow-*` entry points.
 
 ## tmux
-* tmux restores the last saved layout after reboot via `tmux-resurrect` and `tmux-continuum`
-* restore runs automatically when the tmux server starts
-* use `tm` or `tmux-attach-latest` after reboot to attach the session that was active in the last saved layout
-* manual save and restore: `prefix + Ctrl-s`, `prefix + Ctrl-r`
+* `tmux-remux` saves sessions, windows, pane layouts and working directories using native tmux hooks, without an interval timer
+* Zsh directory changes trigger a save too; new shells get the hook after a rebuild
+* `tm` or `tmux-attach-latest` restores the saved layout when no sessions exist, then attaches; reloading the configuration never restores closed sessions
+* the pinned package adds `@remux_layout_only`: every pane returns as a fresh shell, including idle panes; program relaunch, scrollback and age filtering are disabled
+* `prefix + Ctrl-s` saves, `prefix + Ctrl-r` browses snapshots, and `prefix + u` undoes the last pane/window closure
+* snapshots live under `$XDG_DATA_HOME/tmux-remux` (default `~/.local/share/tmux-remux`); old Resurrect snapshots are left untouched
 
 ## Git
 * `/usr/local/bin/git` points to Nix Git so default macOS PATH lookup avoids the Apple developer-tools shim
