@@ -84,13 +84,17 @@ let
   spaces = userDefaultsToList "com.apple.spaces" cfg.spaces;
   trackpad = userDefaultsToList "com.apple.AppleMultitouchTrackpad" cfg.trackpad;
   trackpadBluetooth = userDefaultsToList "com.apple.driver.AppleBluetoothMultitouch.trackpad" cfg.trackpad;
-  universalaccess = userDefaultsToList "com.apple.universalaccess" cfg.universalaccess;
+  accessibilityDomain = "com.apple.universalaccess";
+  accessibilityDefaults =
+    userDefaultsToList accessibilityDomain cfg.universalaccess
+    ++ userDefaultsToList accessibilityDomain (cfg.CustomUserPreferences.${accessibilityDomain} or { });
   activityMonitor = userDefaultsToList "com.apple.ActivityMonitor" cfg.ActivityMonitor;
   windowManager = userDefaultsToList "com.apple.WindowManager" cfg.WindowManager;
   controlcenter =
     userDefaultsToList "${userHome}/Library/Preferences/ByHost/com.apple.controlcenter" cfg.controlcenter;
   customUserPreferences =
-    flatten (mapAttrsToList (domain: value: userDefaultsToList (normalizeUserDomain domain) value) cfg.CustomUserPreferences);
+    flatten (mapAttrsToList (domain: value: userDefaultsToList (normalizeUserDomain domain) value)
+      (builtins.removeAttrs cfg.CustomUserPreferences [ accessibilityDomain ]));
 in
 {
   config = {
@@ -119,7 +123,13 @@ in
       ${concatStringsSep "\n" spaces}
       ${concatStringsSep "\n" trackpad}
       ${concatStringsSep "\n" trackpadBluetooth}
-      ${concatStringsSep "\n" universalaccess}
+      ${optionalString (accessibilityDefaults != [ ]) ''
+        if ! {
+          ${concatStringsSep " &&\n  " accessibilityDefaults}
+        }; then
+          echo >&2 "warning: could not apply all com.apple.universalaccess defaults. Grant your terminal Full Disk Access and rerun darwin-rebuild to apply them."
+        fi
+      ''}
       ${concatStringsSep "\n" activityMonitor}
       ${concatStringsSep "\n" customUserPreferences}
       ${concatStringsSep "\n" windowManager}

@@ -10,6 +10,7 @@ This repository contains my darwin-specific nix configuration and dotfiles.
 ## Install
 * clone this repository to `$HOME/projects/nix-config`
 * run `darwin-rebuild switch -I darwin-config=$HOME/projects/nix-config/config/default.nix`
+* applying `com.apple.universalaccess` preferences requires Full Disk Access for the terminal running `darwin-rebuild`; if the write fails, activation warns and continues
 
 ## Local settings
 * committed defaults live in `config/local-settings-default.nix`
