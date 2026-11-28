@@ -142,7 +142,13 @@ let
     launchctl disable "$dwell_control_gui_domain"/com.apple.DwellControl >/dev/null 2>&1 || true
   '';
   disableRemoteAppleEvents = ''
-    /usr/sbin/systemsetup -setremoteappleevents off >/dev/null
+    if ! remote_apple_events_output=$(/usr/sbin/systemsetup -setremoteappleevents off 2>&1); then
+      printf 'warning: could not update the Remote Apple Events setting via systemsetup (%s). Disabling AEServer with launchctl.\n' "$remote_apple_events_output" >&2
+    fi
+    /bin/launchctl disable system/com.apple.AEServer
+    if /bin/launchctl print system/com.apple.AEServer >/dev/null 2>&1; then
+      /bin/launchctl bootout system/com.apple.AEServer
+    fi
   '';
   disableRemoteManagement = ''
     remote_gui_domain="gui/$(id -u -- ${primaryUser})"
