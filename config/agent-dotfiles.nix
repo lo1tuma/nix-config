@@ -821,10 +821,11 @@ let
         codexDefaultModeRequestUserInput=${lib.escapeShellArg ''default_mode_request_user_input = true''}
         codexTuiAlternateScreen=${lib.escapeShellArg ''alternate_screen = "never"''}
         codexDefaultModel=${lib.escapeShellArg ''model = "gpt-6.2-sol"''}
+        codexAgentConcurrency=${lib.escapeShellArg "max_concurrent_threads_per_session = 7"}
         if [ -e "$codexConfig" ]; then
           /usr/sbin/chown ${lib.escapeShellArg managedOwner} "$codexConfig"
           /usr/bin/sudo -u ${lib.escapeShellArg primaryUser} /bin/sh -c ${lib.escapeShellArg ''
-            /usr/bin/awk -v projectDocs="$1" -v defaultModeRequestUserInput="$2" -v tuiAlternateScreen="$3" -v defaultModel="$4" '
+            /usr/bin/awk -v projectDocs="$1" -v defaultModeRequestUserInput="$2" -v tuiAlternateScreen="$3" -v defaultModel="$4" -v agentConcurrency="$5" '
               function leaveFeatures() {
                 if (inFeatures && !seenDefaultModeRequestUserInput) {
                   print defaultModeRequestUserInput
@@ -839,20 +840,25 @@ let
                 inTui = 0
               }
 
-              /^project_doc_fallback_filenames[[:space:]]*=/ { print projectDocs; seenProjectDocs = 1; next }
+              !inSection && /^project_doc_fallback_filenames[[:space:]]*=/ { print projectDocs; seenProjectDocs = 1; next }
 
               !inSection && /^model[[:space:]]*=/ { print defaultModel; seenDefaultModel = 1; next }
 
-              /^\[[^]]+\][[:space:]]*$/ {
+              /^[[:space:]]*(\[[^]]+\]|\[\[[^]]+\]\])[[:space:]]*(#.*)?$/ {
                 if (!inSection && !seenDefaultModel) {
                   print defaultModel
                   seenDefaultModel = 1
                 }
+                if (!inSection && !seenProjectDocs) {
+                  print projectDocs
+                  seenProjectDocs = 1
+                }
                 inSection = 1
                 leaveFeatures()
                 leaveTui()
-                inFeatures = ($0 == "[features]")
-                inTui = ($0 == "[tui]")
+                inFeatures = ($0 ~ /^[[:space:]]*\[[[:space:]]*features[[:space:]]*\][[:space:]]*(#.*)?$/)
+                inTui = ($0 ~ /^[[:space:]]*\[[[:space:]]*tui[[:space:]]*\][[:space:]]*(#.*)?$/)
+                inAgents = ($0 ~ /^[[:space:]]*\[[[:space:]]*agents[[:space:]]*\][[:space:]]*(#.*)?$/)
                 if (inFeatures) {
                   seenFeatures = 1
                 }
@@ -860,6 +866,10 @@ let
                   seenTui = 1
                 }
                 print
+                if (inAgents) {
+                  print agentConcurrency
+                  seenAgents = 1
+                }
                 next
               }
 
@@ -874,6 +884,8 @@ let
                 seenTuiAlternateScreen = 1
                 next
               }
+
+              inAgents && /^[[:space:]]*(max_concurrent_threads_per_session|max_threads)[[:space:]]*=/ { next }
 
               { print }
               END {
@@ -898,15 +910,20 @@ let
                   print "[tui]"
                   print tuiAlternateScreen
                 }
+                if (!seenAgents) {
+                  print ""
+                  print "[agents]"
+                  print agentConcurrency
+                }
               }
-            ' "$5" > "$6"
-          ''} dummy "$codexProjectDocs" "$codexDefaultModeRequestUserInput" "$codexTuiAlternateScreen" "$codexDefaultModel" "$codexConfig" "$codexTmp"
+            ' "$6" > "$7"
+          ''} dummy "$codexProjectDocs" "$codexDefaultModeRequestUserInput" "$codexTuiAlternateScreen" "$codexDefaultModel" "$codexAgentConcurrency" "$codexConfig" "$codexTmp"
           /bin/mv -f "$codexTmp" "$codexConfig"
           /usr/sbin/chown ${lib.escapeShellArg managedOwner} "$codexConfig"
         else
           /usr/bin/sudo -u ${lib.escapeShellArg primaryUser} /bin/sh -c ${lib.escapeShellArg ''
-            printf '%s\n%s\n\n%s\n%s\n\n%s\n%s\n' "$1" "$4" '[features]' "$2" '[tui]' "$3" > "$5"
-          ''} dummy "$codexProjectDocs" "$codexDefaultModeRequestUserInput" "$codexTuiAlternateScreen" "$codexDefaultModel" "$codexConfig"
+            printf '%s\n%s\n\n%s\n%s\n\n%s\n%s\n\n%s\n%s\n' "$1" "$4" '[features]' "$2" '[tui]' "$3" '[agents]' "$5" > "$6"
+          ''} dummy "$codexProjectDocs" "$codexDefaultModeRequestUserInput" "$codexTuiAlternateScreen" "$codexDefaultModel" "$codexAgentConcurrency" "$codexConfig"
         fi
       ''
     ]
