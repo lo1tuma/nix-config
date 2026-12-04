@@ -69,12 +69,11 @@
 
 ### Documentation
 
-- If the project has a documentation concept: consider docs for every change or new feature.
-- Prefer updating existing docs.
-- New docs: only when needed.
-- Keep docs concise.
-- Document behavior, usage, decisions.
-- Usually not implementation details.
+- Follow the project's documentation policy.
+- Project asks for docs with changes (e.g. open source, other teams): update affected docs in the same change.
+- Otherwise: fix existing docs the change makes wrong. No new docs unless asked.
+- Prefer updating over adding. Keep docs concise.
+- Document behavior, usage, decisions. Not implementation details.
 
 ### Comments
 
