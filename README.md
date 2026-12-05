@@ -52,6 +52,7 @@ alongside the `flow-*` entry points.
 ## tmux
 * `tmux-remux` saves sessions, windows, pane layouts and working directories using native tmux hooks, without an interval timer
 * Zsh directory changes trigger a save too; new shells get the hook after a rebuild
+* background saves and close captures keep the pane in its current mode; Remux records operational errors in `state.log` beside `state.db`
 * `tm` or `tmux-attach-latest` restores the saved layout when no sessions exist, then attaches; reloading the configuration never restores closed sessions
 * the pinned package adds `@remux_layout_only`: every pane returns as a fresh shell, including idle panes; program relaunch, scrollback and age filtering are disabled
 * `prefix + Ctrl-s` saves, `prefix + Ctrl-r` browses snapshots, and `prefix + u` undoes the last pane/window closure

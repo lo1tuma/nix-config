@@ -79,12 +79,14 @@ let
     echo "${pkgs.alacritty}" > "$marker"
   '';
   tmuxRemux = import ../pkgs/tmux-remux { inherit pkgs; };
+  tmuxRemuxBackground = ">/dev/null 2>/dev/null || true";
   tmuxRemuxConfig = pkgs.runCommand "tmux-remux.conf" { } ''
     ${tmuxRemux}/bin/tmux-remux triggers \
       --tmux-version=${pkgs.tmux.version} \
       --bin=${tmuxRemux}/bin/tmux-remux \
       --auto-restore=off > "$out"
     ${pkgs.gnused}/bin/sed -i '/^set-hook -g -B /d' "$out"
+    ${pkgs.gnused}/bin/sed -i '/^set-hook .*run-shell -b /s@"\x27$@ ${tmuxRemuxBackground}"\x27@' "$out"
   '';
   tmuxLauncher = pkgs.writeShellScriptBin "tm" ''
     set -eu
@@ -343,7 +345,7 @@ in
 
       save_tmux_directory() {
         if [ -n "''${TMUX:-}" ]; then
-          tmux run-shell -b '${tmuxRemux}/bin/tmux-remux save --reason=directory-change'
+          tmux run-shell -b '${tmuxRemux}/bin/tmux-remux save --reason=directory-change ${tmuxRemuxBackground}'
         fi
       }
       chpwd_functions+=(save_tmux_directory)
@@ -396,7 +398,7 @@ in
       bind-key C-r display-popup -E -w 90% -h 85% '${tmuxRemux}/bin/tmux-remux pick --kind=snapshot'
 
       ${lib.concatMapStringsSep "\n" (hook: ''
-        set-hook -g ${hook}[100] 'run-shell -b "${tmuxRemux}/bin/tmux-remux save --reason=${hook}"'
+        set-hook -g ${hook}[100] 'run-shell -b "${tmuxRemux}/bin/tmux-remux save --reason=${hook} ${tmuxRemuxBackground}"'
       '') [
         "session-renamed"
         "session-window-changed"
