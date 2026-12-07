@@ -64,12 +64,20 @@ let
     fi
   '';
   warnEnforcedUpdate = ''
-    enforced=$(/usr/bin/log show --last 26h \
+    latest=$(/usr/bin/log show --last 26h \
       --predicate 'process == "softwareupdated" AND eventMessage CONTAINS "EnforcedInstallDate"' 2>/dev/null \
-      | /usr/bin/grep -oE 'EnforcedInstallDate:[0-9-]+T[0-9:]+' \
-      | /usr/bin/sort -u | /usr/bin/tail -1 | /usr/bin/sed 's/EnforcedInstallDate://')
-    [ -n "''${enforced:-}" ] || exit 0
-    /usr/bin/osascript -e "display notification \"macOS will force-install an update and RESTART at ''${enforced}. Save your work and install on your own terms first: sudo softwareupdate -ia --restart\" with title \"MDM update deadline approaching\" sound name \"Basso\"" >/dev/null 2>&1 || true
+      | /usr/bin/grep -oE 'EnforcedInstallDate:[0-9-]+T[0-9:]+\|VersionString:[0-9.]+' \
+      | /usr/bin/sort -u | /usr/bin/tail -1)
+    [ -n "''${latest:-}" ] || exit 0
+    enforced=''${latest#EnforcedInstallDate:}
+    enforced=''${enforced%%|*}
+    target=''${latest##*VersionString:}
+    installed=$(/usr/bin/sw_vers -productVersion)
+    newest=$(printf '%s\n%s\n' "$target" "$installed" | /usr/bin/sort -V | /usr/bin/tail -1)
+    [ "$newest" != "$installed" ] || exit 0
+    deadline=$(/bin/date -j -f '%Y-%m-%dT%H:%M:%S' "$enforced" +%s 2>/dev/null) || exit 0
+    [ "$deadline" -gt "$(/bin/date +%s)" ] || exit 0
+    /usr/bin/osascript -e "display notification \"macOS will force-install ''${target} and RESTART at ''${enforced}. Save your work and install on your own terms first: sudo softwareupdate -ia --restart\" with title \"MDM update deadline approaching\" sound name \"Basso\"" >/dev/null 2>&1 || true
   '';
   resetAlacrittyTccGrantsOnUpgrade = ''
     marker="$HOME/.cache/alacritty-tcc-grants-store-path"
