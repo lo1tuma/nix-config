@@ -385,6 +385,10 @@ in
       set-option -g default-command "exec ${systemZsh} -l"
       set-option -g focus-events on
 
+      bind-key '"' split-window -v -c "#{pane_current_path}"
+      bind-key % split-window -h -c "#{pane_current_path}"
+      bind-key c new-window -c "#{pane_current_path}"
+
       set -g default-terminal "alacritty"
       set-option -a terminal-overrides ",alacritty:RGB"
 

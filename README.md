@@ -50,6 +50,7 @@ This repository contains my darwin-specific nix configuration and dotfiles.
 alongside the `flow-*` entry points.
 
 ## tmux
+* new panes and windows (`prefix + "`, `%`, `c`, `s`, `v`) open in the working directory of the pane they were created from
 * `tmux-remux` saves sessions, windows, pane layouts and working directories using native tmux hooks, without an interval timer
 * Zsh directory changes trigger a save too; new shells get the hook after a rebuild
 * background saves and close captures keep the pane in its current mode; Remux records operational errors in `state.log` beside `state.db`
