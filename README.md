@@ -58,6 +58,11 @@ alongside the `flow-*` entry points.
 * `prefix + Ctrl-s` saves, `prefix + Ctrl-r` browses snapshots, and `prefix + u` undoes the last pane/window closure
 * snapshots live under `$XDG_DATA_HOME/tmux-remux` (default `~/.local/share/tmux-remux`); old Resurrect snapshots are left untouched
 
+## USB-C power watchdog
+* a root launchd daemon checks every 15 minutes for a USB-C port that sinks power from a charger without having received any USB Power Delivery source capabilities, which leaves the Mac on 5 V fallback power
+* it sends that port controller a USB PD hard reset, which renegotiates the contract without a reboot; the battery bridges the brief power drop
+* actions are logged to `/var/log/usb-c-power-watchdog.log`; `sudo usb-c-power-watchdog` runs the same check on demand
+
 ## Git
 * `/usr/local/bin/git` points to Nix Git so default macOS PATH lookup avoids the Apple developer-tools shim
 

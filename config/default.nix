@@ -234,6 +234,7 @@ in
   imports = [
     ./agent-dotfiles.nix
     ./defaults-activation.nix
+    ./usb-c-power-watchdog.nix
     ./worktree-cleanup.nix
   ];
 
