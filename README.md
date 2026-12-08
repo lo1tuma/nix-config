@@ -70,7 +70,8 @@ alongside the `flow-*` entry points.
 ### Worktree cleanup
 * `cleanup-worktrees` previews removal; `cleanup-worktrees --apply` removes eligible worktrees
 * a launchd agent runs at login and hourly; missed calendar runs catch up after sleep
-* only linked worktrees under `~/projects/.worktrees` with 14 days without file or Git metadata changes qualify
+* scheduled cleanup requires 3 days without file or Git metadata changes in linked worktrees under `~/projects/.worktrees`
+* manual runs default to 14 days; use `--days` to override the inactivity threshold
 * branches must be ancestors of the last-fetched `origin/HEAD`, or the worktree's creation reflog must show only checkout initialization
 * missing or expired creation reflogs do not qualify an unmerged worktree; squash merges that fail the ancestry check stay for manual review
 * dirty, detached, locked, and open worktrees stay, as do worktrees containing ignored files outside known dependency and build directories

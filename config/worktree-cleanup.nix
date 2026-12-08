@@ -7,7 +7,7 @@ in
 {
   environment.systemPackages = [ cleanup ];
   launchd.user.agents.cleanup-worktrees = {
-    command = "${cleanup}/bin/cleanup-worktrees --apply";
+    command = "${cleanup}/bin/cleanup-worktrees --days 3 --apply";
     serviceConfig = {
       RunAtLoad = true;
       StartCalendarInterval = {
