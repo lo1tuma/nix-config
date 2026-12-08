@@ -49,6 +49,7 @@
 ### Naming
 
 - Purpose over mechanics.
+- Use a verb phrase for function names and a yes/no question for boolean predicates.
 - No `helpers` or `utils`.
 - No vague catch-all names.
 - No abbreviations like `impl`.
