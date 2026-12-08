@@ -472,5 +472,27 @@ in
       StartInterval = 7200;
     };
   };
+  launchd.user.agents.npm-cache-verify = {
+    command = "/bin/sh -c " + lib.escapeShellArg ''
+      set -eu
+      npm=/run/current-system/sw/bin/npm
+      cache=$("$npm" config get cache)
+      last_verified=$(/usr/bin/stat -f %m "$cache/_cacache/_lastverified" 2>/dev/null || echo 0)
+      now=$(/bin/date +%s)
+      if [ "$((now - last_verified))" -ge 604800 ]; then
+        exec "$npm" cache verify
+      fi
+    '';
+    serviceConfig = {
+      RunAtLoad = true;
+      StartCalendarInterval = {
+        Minute = 0;
+      };
+      ProcessType = "Background";
+      LowPriorityIO = true;
+      StandardOutPath = "${homeDir}/Library/Logs/npm-cache-verify.log";
+      StandardErrorPath = "${homeDir}/Library/Logs/npm-cache-verify.log";
+    };
+  };
   nix.enable = false;
 }

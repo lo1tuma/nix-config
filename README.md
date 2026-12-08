@@ -79,6 +79,10 @@ alongside the `flow-*` entry points.
 * `git worktree lock <path>` protects a worktree until `git worktree unlock <path>`
 * logs go to `~/Library/Logs/worktree-cleanup.log`
 
+## npm cache
+* the agent checks at login and hourly, and runs `npm cache verify` if the cache has gone seven days without verification
+* logs go to `~/Library/Logs/npm-cache-verify.log`
+
 ## Alacritty
 * launch Alacritty from `/Applications/Nix Apps/Alacritty.app`, never from a store path; store paths move on every bump and the Dock entry silently keeps the old one
 * TCC binds Alacritty's folder grants to its ad-hoc code signature, which changes with every rebuild, so a stale grant denies Desktop, Documents and Downloads outright
