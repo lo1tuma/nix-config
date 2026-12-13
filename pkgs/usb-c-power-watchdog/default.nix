@@ -1,7 +1,7 @@
 { pkgs }:
 
 let
-  node = pkgs.nodejs-slim_26;
+  node = pkgs.nodejs_26;
 in
 assert pkgs.lib.assertMsg (pkgs.lib.versionAtLeast node.version "26.14")
   "usb-c-power-watchdog needs node:ffi toFunction, which Node ${node.version} lacks";

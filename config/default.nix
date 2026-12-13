@@ -315,6 +315,7 @@ in
       allowBroken = false;
     };
     hostPlatform = localSettings.nix.hostPlatform;
+    overlays = localSettings.nix.overlays;
   };
 
   environment.darwinConfig = "${repoRoot}/config/default.nix";

@@ -8,6 +8,7 @@
     autoOptimiseStore = true;
     hostPlatform = "aarch64-darwin";
     nixpkgsSource = "https://github.com/NixOS/nixpkgs/archive/master.tar.gz";
+    overlays = [ ];
   };
   packages = {
     nodejs = "nodejs_26";
