@@ -19,7 +19,7 @@ Three phases:
 For every group you MUST:
 
 1. Present the group and propose both the **single code fix** and the **reply text** for each member thread.
-2. Wait for the user's explicit confirmation via `AskUserQuestion`.
+2. End the turn and wait for the user's explicit confirmation.
 3. Only then apply the local code edit and add the replies and thread ids to the batch ledger.
 
 You MUST NOT, at any point before the final batch confirmation:
@@ -31,7 +31,7 @@ You MUST NOT, at any point before the final batch confirmation:
 
 Applying local code edits for each confirmed group is fine and expected; they stay uncommitted until the batch. If at any point you are unsure whether the user has confirmed: stop and ask.
 
-Every `AskUserQuestion` in this skill follows its context as chat text in the same turn: the grouping in Step 3, the card in Step 4a, the summary in Step 5a. Thinking is invisible to the user and does not count as showing anything. Never end a turn to wait for an "ok" before asking; the text and the question go out together.
+Every question in this skill ends the turn: the grouping in Step 3, the card in Step 4a, the summary in Step 5a, each followed by numbered options, recommended one first. The user replies with a number, their own words, or both. Never ask through `AskUserQuestion` here, and never refer to content that is not in the same message: text written before a tool call is often never written or never shown.
 
 ## Scope
 
@@ -117,12 +117,10 @@ Group the threads:
 
 Order groups top-to-bottom by each group's earliest thread.
 
-Present the proposed grouping as chat text, in the same turn as the question below: for each group, list its member threads (`path:line` each, or "PR-level") and one sentence on the shared underlying ask. Call out explicitly which threads you consider duplicates of each other.
+Present the proposed grouping: for each group, list its member threads (`path:line` each, or "PR-level") and one sentence on the shared underlying ask. Call out explicitly which threads you consider duplicates of each other. Then end the turn with these options:
 
-Then confirm with `AskUserQuestion`, with a one-line question that points to the grouping above, for example `Group the 7 threads as shown above?`. Options, each with a `preview`:
-
-- **Accept** - proceed with this grouping. Preview: the groups, one line each.
-- **Adjust** - user splits or merges groups in the notes; re-present and confirm again. Preview: `Notes change the grouping.`
+1. **Accept** - proceed with this grouping.
+2. **Adjust** - the user's words split or merge groups; re-present and confirm again.
 
 The walkthrough in Step 4 iterates over the confirmed groups, not individual threads. A group still produces one reply and one resolution per member thread; it just shares a single fix.
 
@@ -132,7 +130,7 @@ Strict order: 4a → 4b → 4c. This phase decides and stages only. It performs 
 
 ### 4a. Present the group, propose one fix and the replies
 
-Show the user, as chat text written as markdown, in the same turn as the 4b question and directly before it. Start it with a level-three heading `Group n/m` and the shared ask in a few words:
+Show the user, as markdown, in the message that ends the turn with the 4b options. Start it with a level-three heading `Group n/m` and the shared ask in a few words:
 
 - **Members**: each member thread's `path:line` (or "PR-level").
 - **Thread**: per member, every comment of the thread quoted in full as a block quote, each with its author. Do not truncate.
@@ -144,14 +142,14 @@ Do not edit any file at this stage. The proposal is text only.
 
 ### 4b. Ask for confirmation
 
-Use `AskUserQuestion` with the header `Group n/m` and a one-line question that points to the message above, for example `Apply the fix and stage the replies? Details above.`. Options, each with a `preview`:
+End the 4a message with these numbered options, recommended one first, and stop:
 
-- **Apply** - apply the proposed fix locally once and stage the proposed replies as-is for every member thread. Preview: the fix as a `diff` block and every reply in full.
-- **Adjust** - user writes the change to the fix or the replies in the notes. Preview: `Notes change the fix or the replies. Nothing is applied yet.`
-- **Skip** - leave the whole group unresolved and unstaged, move to the next. Preview: `Nothing changes. The threads stay open.`
-- **Alternative** - only when the card presents a genuine second way to resolve the group, such as a reply without a code change or the wider consistency change. Preview: that fix as a `diff` block and its replies.
+- **Apply** - apply the proposed fix locally once and stage the proposed replies as-is for every member thread.
+- **Adjust** - the user's words change the fix or the replies. Nothing is applied yet.
+- **Skip** - leave the whole group unresolved and unstaged, move to the next. The threads stay open.
+- **Alternative** - only when the card presents a genuine second way to resolve the group, such as a reply without a code change or the wider consistency change. The card shows that fix as a `diff` block and its replies.
 
-Keep these labels exactly, in every attempt. Previews render as markdown: put every diff in a fenced `diff` code block, or the `+`/`-` lines turn into list bullets.
+Keep these labels exactly, in every attempt. A reply such as `1, but shorter replies` is **Adjust**.
 
 Treat "Stop" as available via the standard chat; the user can interrupt at any time.
 
@@ -187,11 +185,11 @@ If it FAILs, surface it and let the user decide whether to fix first or submit a
 
 ### 5c. Final confirmation
 
-Show the 5a summary and the 5b gate result in chat, then use `AskUserQuestion` with a one-line question that points to them, for example `Submit the batch shown above?`. Options, each with a `preview`:
+End the turn with the 5a summary, the 5b gate result, and these numbered options:
 
-- **Submit all** - commit, push, post every reply, resolve every thread. Preview: the counts of commits, replies, and resolutions, and the gate result.
-- **Adjust** - go back to the staged group the notes name (re-run 4a-4c for it), then return here. Preview: `Notes name the group to change. Nothing is posted yet.`
-- **Abort** - leave everything local. Post nothing, resolve nothing, commit nothing. Preview: `Nothing is posted, resolved, or committed. Local edits stay.`
+1. **Submit all** - commit, push, post every reply, resolve every thread. The summary above states the counts of commits, replies, and resolutions.
+2. **Adjust** - go back to the staged group the user's words name (re-run 4a-4c for it), then return here. Nothing is posted yet.
+3. **Abort** - leave everything local. Nothing is posted, resolved, or committed. Local edits stay.
 
 ### 5d. Execute the batch (only after Submit all)
 

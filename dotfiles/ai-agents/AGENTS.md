@@ -8,14 +8,10 @@
 
 ## Asking the user
 
-- Use `AskUserQuestion` for every choice. A question rendered as chat text is one the user has to answer twice.
-- Write the context the decision needs in chat, as markdown, directly before the call: background, code excerpts, quoted comments, full proposed text. The chat stays readable above the dialog.
-- That context is a chat text block in the same turn as the call. Thinking is invisible to the user and does not count.
-- Never end the turn to wait for an `ok` before the dialog. The context and the call go out together.
-- Keep the `question` field to one plain-text line that points to it. The dialog shows the question unformatted and cannot scroll.
-- One decision per question. Put your recommendation first and mark it `(Recommended)`.
-- Give every option a `preview` with what that option produces. The notes field appears only in preview mode, and it is the only way to accept an option and comment on it at once.
-- Never put ids, hashes, or commit SHAs into option labels or descriptions.
+- When the decision needs content to judge (a card, a table, a patch, text to post): end the turn with that content, then numbered options. Recommendation first, marked `(recommended)`. The user replies with a number, their own words, or both.
+- Never write that content in the same turn before a tool call. Text before a tool call is often never written or never shown; the message that ends a turn always is, in every agent.
+- Use `AskUserQuestion` only when the question line and the option labels carry the whole decision. One decision per question, recommendation first, marked `(Recommended)`.
+- Never put ids, hashes, or commit SHAs into options.
 - Ask only what changes what happens next. Decide the rest and state the assumption.
 
 ## Problem reporting

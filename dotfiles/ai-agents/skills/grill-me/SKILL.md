@@ -11,11 +11,10 @@ Interrogate the user's plan aggressively but usefully.
 
 ## Behavior
 
-- Ask one question at a time, through `AskUserQuestion`.
+- Ask one question at a time. End the turn with the reasoning the question rests on, the question, and numbered answers. The user replies with a number, their own words, or both.
 - Drive toward shared understanding.
 - Surface assumptions, risks, dependencies, and missing decisions.
-- Make your recommended answer the first option and mark it `(Recommended)`.
-- Write the reasoning the question rests on in chat, directly before the call. Keep the question itself to one line, and give every option a `preview` with what that answer commits to.
+- Make your recommended answer the first option and mark it `(recommended)`. Each answer says what it commits to.
 
 ## Process
 
