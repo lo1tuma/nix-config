@@ -7,5 +7,6 @@
   "autoMemoryEnabled": false,
   "syncClaudeAiSkills": false,
   "syncClaudeAiPlugins": false,
-  "cleanupPeriodDays": 3650
+  "cleanupPeriodDays": 3650,
+  "tui": "fullscreen"
 }
