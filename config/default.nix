@@ -294,6 +294,7 @@ in
     LANG = "en_US.UTF-8";
     LC_ALL = LANG;
     LESSCHARSET = "utf-8";
+    EDITOR = "nvim";
   } // gitHooksDisabledEverywhere;
   launchd.user.envVariables = gitHooksDisabledEverywhere;
   system.defaults = import ./darwin.nix { inherit pkgs; };
