@@ -64,10 +64,10 @@ alongside the `flow-*` entry points.
 * it sends that port controller a USB PD hard reset, which renegotiates the contract without a reboot; the battery bridges the brief power drop
 * actions are logged to `/var/log/usb-c-power-watchdog.log`; `sudo usb-c-power-watchdog` runs the same check on demand
 
-## Git
-* `/usr/local/bin/git` points to Nix Git so default macOS PATH lookup avoids the Apple developer-tools shim
+## Developer tools
+* `/usr/local/bin/git` and `/usr/local/bin/python3` point to the Nix packages so default macOS PATH lookup avoids the Apple developer-tools shims
 
-### Worktree cleanup
+## Worktree cleanup
 * `cleanup-worktrees` previews removal; `cleanup-worktrees --apply` removes eligible worktrees
 * a launchd agent runs at login and hourly; missed calendar runs catch up after sleep
 * scheduled cleanup requires 3 days without file or Git metadata changes in linked worktrees under `~/projects/.worktrees`

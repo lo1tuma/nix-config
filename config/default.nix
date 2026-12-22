@@ -55,13 +55,20 @@ let
   disableProximityWake = ''
     /usr/bin/pmset -a proximitywake 0 >/dev/null 2>&1 || true
   '';
-  installNixGitCommand = ''
+  installNixDeveloperCommands = ''
     /bin/mkdir -p /usr/local/bin
-    if [ ! -e /usr/local/bin/git ] || [ -L /usr/local/bin/git ]; then
-      /bin/ln -sfn /run/current-system/sw/bin/git /usr/local/bin/git
-    else
-      echo "warning: /usr/local/bin/git exists and is not a symlink; leaving it unchanged" >&2
-    fi
+    for command in git python3; do
+      target="/run/current-system/sw/bin/$command"
+      link="/usr/local/bin/$command"
+      if [ -L "$link" ] && [ "$(/usr/bin/readlink "$link")" = "$target" ]; then
+        continue
+      fi
+      if [ -e "$link" ] || [ -L "$link" ]; then
+        echo "warning: $link already exists; keeping it" >&2
+      else
+        /bin/ln -s "$target" "$link"
+      fi
+    done
   '';
   warnEnforcedUpdate = ''
     latest=$(/usr/bin/log show --last 26h \
@@ -270,7 +277,7 @@ in
       configureFirewallLogging
       disableTtyWake
       disableProximityWake
-      installNixGitCommand
+      installNixDeveloperCommands
       disableAirPlayReceiver
       disableAirDrop
       disableDictation
