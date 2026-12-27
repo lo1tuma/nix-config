@@ -251,9 +251,19 @@ in
     ./defaults-activation.nix
     ./usb-c-power-watchdog.nix
     ./worktree-cleanup.nix
+    (builtins.fetchurl {
+      name = "tcc-stable.nix";
+      url = "https://git.rschanz.org/nix-files/raw/f5992e289a898997de6b16e01acc53cabeb090b2/modules/darwin/tcc-stable/default.nix";
+      sha256 = "sha256-MNEa+6AhK9InyJHGMfbDwm1Gu2KT0GsNfP3/qK/8e9M=";
+    })
   ];
 
   system.primaryUser = primaryUser;
+  local.tccStable = {
+    enable = true;
+    identity = "Nix Local Code Signing";
+    packages.tmux.binaries = [ "tmux" ];
+  };
   environment.etc = {
     "per-user/alacritty/alacritty.toml".text = import ../dotfiles/alacritty.nix {
       shellProgram = systemZsh;

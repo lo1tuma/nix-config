@@ -50,6 +50,7 @@ This repository contains my darwin-specific nix configuration and dotfiles.
 alongside the `flow-*` entry points.
 
 ## tmux
+* activation signs `tmux` with the `Nix Local Code Signing` identity from the login keychain. Add `/usr/local/libexec/tcc-stable/tmux/tmux` in System Settings → Privacy & Security → Developer Tools, then start a fresh tmux server to use it
 * new panes and windows (`prefix + "`, `%`, `c`, `s`, `v`) open in the working directory of the pane they were created from
 * `tmux-remux` saves sessions, windows, pane layouts and working directories using native tmux hooks, without an interval timer
 * Zsh directory changes trigger a save too; new shells get the hook after a rebuild
