@@ -8,5 +8,9 @@
   "syncClaudeAiSkills": false,
   "syncClaudeAiPlugins": false,
   "cleanupPeriodDays": 3650,
-  "tui": "fullscreen"
+  "tui": "default",
+  "env": {
+    "CLAUDE_CODE_DISABLE_MOUSE": "1",
+    "CLAUDE_CODE_FORCE_SYNC_OUTPUT": "1"
+  }
 }
